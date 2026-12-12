@@ -3,7 +3,7 @@
 #let is-ci = sys.inputs.at("ci", default: "false") == "true"
 #let font-serif = if is-ci { "Noto Serif CJK SC" } else { "Noto Serif SC" }
 #let font-sans = if is-ci { "Noto Sans CJK SC" } else { "Noto Sans SC" }
-#let font-kai = "AR PL KaitiM GB"
+#let font-kai = "AR PL UKai"
 
 #let gold = rgb("#e7c26e")
 #let red = rgb("#a43e27")
