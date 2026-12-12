@@ -14,7 +14,7 @@
 
 前往 [GitHub Releases](https://github.com/maxchang3/mathematical-induction/releases) 页面下载最新 PDF。
 
-## 扩展阅读
+## 相关书籍
 
 - 《数学归纳法》（索明斯基著）
 
