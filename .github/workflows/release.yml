@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          release-type: simple
+
+      - name: Checkout release commit
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+
+      - name: Install Chinese fonts
+        if: steps.release.outputs.release_created == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-arphic-gkai00mp
+
+      - name: Setup Typst
+        if: steps.release.outputs.release_created == 'true'
+        uses: typst-community/setup-typst@v5
+        with:
+          typst-version: latest
+
+      - name: Compile PDF
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          TAG_NAME: ${{ steps.release.outputs.tag_name }}
+        run: typst compile --input ci=true src/main.typ "mathematical-induction-${TAG_NAME}.pdf"
+
+      - name: Upload PDF to Release
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.release.outputs.tag_name }}
+        run: gh release upload "${TAG_NAME}" "mathematical-induction-${TAG_NAME}.pdf" --clobber
