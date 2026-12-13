@@ -118,7 +118,13 @@
     margin: (x: 15mm, y: 18mm),
   )
 
-  set text(font: font-serif, size: 10pt, lang: "zh")
+  set text(
+    font: font-serif,
+    size: 10pt,
+    lang: "zh",
+    top-edge: "ascender",
+    bottom-edge: "descender",
+  )
 
   set par(first-line-indent: (amount: 2em, all: true), justify: true)
 
