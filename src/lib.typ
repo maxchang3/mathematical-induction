@@ -1,5 +1,3 @@
-#import "@preview/itemize:0.3.1" as el
-
 #let is-ci = sys.inputs.at("ci", default: "false") == "true"
 #let font-serif = if is-ci { "Noto Serif CJK SC" } else { "Noto Serif SC" }
 #let font-sans = if is-ci { "Noto Sans CJK SC" } else { "Noto Sans SC" }
@@ -70,6 +68,89 @@
     out.join(default: [])
   }
   walk(body)
+}
+
+#let correctly-indent-list-and-enum-items(doc) = {
+  let first-line-indent() = if type(par.first-line-indent) == dictionary {
+    par.first-line-indent.amount
+  } else {
+    par.first-line-indent
+  }
+
+  show list: li => {
+    for (i, it) in li.children.enumerate() {
+      let nesting = state("list-nesting", 0)
+      let indent = context h((nesting.get() + 1) * li.indent)
+      let marker = context {
+        let n = nesting.get()
+        if type(li.marker) == array {
+          li.marker.at(calc.rem-euclid(n, li.marker.len()))
+        } else if type(li.marker) == content {
+          li.marker
+        } else {
+          li.marker(n)
+        }
+      }
+      let body = {
+        nesting.update(x => x + 1)
+        it.body + parbreak()
+        nesting.update(x => x - 1)
+      }
+      let content = {
+        marker
+        h(li.body-indent)
+        body
+      }
+      context pad(left: int(nesting.get() != 0) * li.indent, content)
+    }
+  }
+
+  show enum: en => {
+    let start = if en.start == auto {
+      if en.children.first().has("number") {
+        if en.reversed { en.children.first().number } else { 1 }
+      } else {
+        if en.reversed { en.children.len() } else { 1 }
+      }
+    } else {
+      en.start
+    }
+    let number = start
+    for (i, it) in en.children.enumerate() {
+      let item-num = it.at("number", default: auto)
+      number = if type(item-num) == int { item-num } else { number }
+      if en.reversed { number = start - i }
+      let parents = state("enum-parents", ())
+      let indent = context h((parents.get().len() + 1) * en.indent)
+      let num = if en.full {
+        context numbering(en.numbering, ..parents.get(), number)
+      } else {
+        numbering(en.numbering, number)
+      }
+      let max-num = if en.full {
+        context numbering(en.numbering, ..parents.get(), en.children.len())
+      } else {
+        numbering(en.numbering, en.children.len())
+      }
+      num = context box(
+        width: measure(max-num).width,
+        align(right, text(overhang: false, num)),
+      )
+      let body = {
+        parents.update(arr => arr + (number,))
+        it.body + parbreak()
+        parents.update(arr => arr.slice(0, -1))
+      }
+      if not en.reversed { number += 1 }
+      let content = {
+        num
+        h(en.body-indent)
+        body
+      }
+      context pad(left: int(parents.get().len() != 0) * en.indent, content)
+    }
+  }
+  doc
 }
 
 #let example(title: none, numbered: true, body) = figure(
@@ -177,7 +258,7 @@
   show math.equation.where(block: true): set block(breakable: true)
 
   // 让列表排版和段落一样
-  show: el.paragraph-enum-list
+  show: correctly-indent-list-and-enum-items
 
   set enum(numbering: "（1）", indent: 2em, body-indent: 0.1em)
 
